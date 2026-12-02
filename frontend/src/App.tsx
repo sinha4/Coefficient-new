@@ -80,6 +80,11 @@ function App() {
   }), [query, vendor]);
 
   const title = section === "ROI & Investments" ? "Investment vs. measured value" : section === "AI Ecosystem" ? "Your AI ecosystem" : section === "Workflow Analytics" ? "Workflow analytics" : section === "Workforce" ? "Human + AI workforce" : section === "Settings" ? "Workspace settings" : "Executive overview";
+  const description = section === "Overview"
+    ? "A clear view of how AI is changing the way your teams work."
+    : section === "Workforce"
+      ? "See where teams are adopting AI and where focused enablement can help."
+      : "One connected view of adoption, investment, and impact across your organization.";
 
   return (
     <div className="app-shell">
@@ -120,11 +125,12 @@ function App() {
 
         <div className="content">
           <div className="page-heading">
-            <div><div className="heading-row"><h1>{title}</h1>{section === "Overview" && <span className="demo-badge">DEMO WORKSPACE</span>}</div><p>{section === "Overview" ? "A clear view of how AI is changing the way your teams work." : "One connected view of adoption, investment, and impact across your organization."}</p></div>
+            <div><div className="heading-row"><h1>{title}</h1>{section === "Overview" && <span className="demo-badge">DEMO WORKSPACE</span>}</div><p>{description}</p></div>
             <div className="heading-actions"><span className={`api-status ${health ? "connected" : apiError ? "disconnected" : ""}`}><i />{health ? "Live data" : apiError ? "API offline" : "Connecting"}</span><button className="filter-button"><span>☷</span> Filters</button></div>
           </div>
 
-          {(section === "Overview" || section === "Workforce") && <Overview onNavigate={setSection} />}
+          {section === "Overview" && <Overview onNavigate={setSection} />}
+          {section === "Workforce" && <Workforce onNavigate={setSection} />}
           {(section === "AI Ecosystem" || section === "Settings") && (
             <Ecosystem query={query} setQuery={setQuery} vendor={vendor} setVendor={setVendor} filteredTools={filteredTools} />
           )}
@@ -192,6 +198,62 @@ function Overview({ onNavigate }: { onNavigate: (section: Section) => void }) {
         <div className="quick-track-heading"><span className="section-kicker">YOUR NEXT MOVE</span><Icon name="arrow" /></div>
         <div className="quick-actions"><button onClick={() => onNavigate("ROI & Investments")}><span>↗</span>Explore ROI</button><button onClick={() => onNavigate("Workflow Analytics")}><span>▣</span>See workflows</button><button onClick={() => onNavigate("AI Ecosystem")}><span>⌘</span>Manage AI</button></div>
       </article>
+    </section>
+  </>;
+}
+
+function Workforce({ onNavigate }: { onNavigate: (section: Section) => void }) {
+  const totalSeats = departments.reduce((total, department) => total + Number(department.seats.split(" ")[0]), 0);
+  const focusDepartments = departments.filter((department) => department.percent < 60).sort((a, b) => a.percent - b.percent);
+
+  return <>
+    <section className="kpi-grid workforce-kpis">
+      <Kpi label="Departments in view" value={String(departments.length)} note="Across the organization" />
+      <Kpi label="Seats represented" value={totalSeats.toLocaleString("en-IN")} note="Across 5 departments" />
+      <Kpi label="Teams under 60% adoption" value={String(focusDepartments.length)} note="Opportunity for enablement" accent />
+      <Kpi label="Adoption leader" value="84%" note="Engineering" />
+    </section>
+
+    <section className="workforce-layout">
+      <article className="panel workforce-adoption-panel">
+        <div className="panel-heading">
+          <div><span className="section-kicker">TEAM ADOPTION</span><h2>AI adoption by department</h2><p>Use this view to spot teams that may benefit from more support.</p></div>
+          <span className="workforce-period">LAST 90 DAYS</span>
+        </div>
+        <div className="workforce-departments">
+          {[...departments].sort((a, b) => b.percent - a.percent).map((department) => {
+            const status = department.percent >= 75 ? "Leading" : department.percent >= 60 ? "Building" : "Enablement focus";
+            return <div className="workforce-department" key={department.name}>
+              <div className="workforce-department-heading">
+                <div><strong>{department.name}</strong><span>{department.seats}</span></div>
+                <div className="workforce-adoption-value"><strong>{department.percent}%</strong><span className={`workforce-status ${status === "Enablement focus" ? "status-focus" : ""}`}>{status}</span></div>
+              </div>
+              <div className="workforce-progress"><span style={{ width: `${department.percent}%` }} /></div>
+            </div>;
+          })}
+        </div>
+      </article>
+
+      <aside className="workforce-side">
+        <article className="panel enablement-panel">
+          <span className="section-kicker">WHERE TO FOCUS</span>
+          <h2>Enablement opportunities</h2>
+          <p>These teams have the most room to grow adoption.</p>
+          <div className="focus-department-list">
+            {focusDepartments.map((department, index) => <div className="focus-department" key={department.name}>
+              <span className="focus-rank">0{index + 1}</span>
+              <div><strong>{department.name}</strong><span>{department.seats}</span></div>
+              <strong className="focus-percent">{department.percent}%</strong>
+            </div>)}
+          </div>
+          <button className="workforce-action" onClick={() => onNavigate("Workflow Analytics")}>Review team workflows <Icon name="arrow" /></button>
+        </article>
+
+        <article className="workforce-tip">
+          <span className="workforce-tip-icon">✳</span>
+          <div><strong>Make adoption practical</strong><p>Start with one repeatable workflow, pair it with a team champion, and track quality alongside time saved.</p></div>
+        </article>
+      </aside>
     </section>
   </>;
 }
